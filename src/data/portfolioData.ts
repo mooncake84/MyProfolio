@@ -47,5 +47,6 @@ export const PROFILE_DATA = {
     email: "paulinapedroza848@gmail.com",
     github: "https://github.com/Mooncake84",
     linkedin: "https://linkedin.com",
+    cv: "https://drive.google.com/file/d/19wH65W4G1e88zh7O_xWDC72zz8RKIT_P/view?usp=sharing",
   },
 };

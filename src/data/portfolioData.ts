@@ -9,7 +9,7 @@ export interface Project {
 
 export const PROFILE_DATA = {
   name: "Aylin Paulina Pedroza Rojas",
-  role: "Desarrolladora Full-Stack & TSU en TIC",
+  role: "Desarrolladora Full-Stack & Ingenieria en TIC",
   bio: "Estudiante de Tecnologías de la Información y la Comunicación en la UTLD, desarrollo de aplicaciones web y móviles, bases de datos.",
   location: "Lerdo, Durango, México",
   skills: [
@@ -41,6 +41,16 @@ export const PROFILE_DATA = {
       image:
         "https://images.unsplash.com/photo-1540350394557-8d14678e7f91?w=500&auto=format&fit=crop&q=60",
       url: "https://github.com/mooncake84/NutriEasy",
+    },
+    {
+      id: "myfirstproyect ",
+      name: "Mi Primer Proyecto (Hace dos años)",
+      description:
+        "Mi primer proyecto desarrollado hace dos años, un simple sitio web informativo.",
+      technologies: ["FULL Html"],
+      image:
+        "https://images.unsplash.com/photo-1540350394557-8d14678e7f91?w=500&auto=format&fit=crop&q=60",
+      url: "https://github.com/mooncake84/myfirstpage_app",
     },
   ] as Project[],
   contact: {

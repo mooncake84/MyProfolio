@@ -7,16 +7,21 @@ import {
   Image,
   TouchableOpacity,
   Animated,
-  Dimensions,
+  useWindowDimensions,
   Linking,
   StatusBar,
+  TextInput,
 } from "react-native";
 import { PROFILE_DATA, Project } from "./src/data/portfolioData";
 
 export default function App() {
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
+  const isWideLayout = width >= 768 || (isLandscape && width >= 600);
   const [menuVisible, setMenuVisible] = useState<boolean>(false);
   const [selectedSection, setSelectedSection] = useState<string>("home");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [projectSearch, setProjectSearch] = useState<string>("");
 
   // Animación del menú lateral (Drawer)
   const menuAnimation = useRef(new Animated.Value(-280)).current;
@@ -46,67 +51,125 @@ export default function App() {
   // --- RENDERIZADO DE SECCIONES ---
   const renderHome = () => (
     <View style={styles.sectionContainer}>
-      <Image
-        source={require("./assets/yoxd.jpg")}
-        style={styles.profileImage}
-      />
-      <Text style={styles.title}>{PROFILE_DATA.name}</Text>
-      <Text style={styles.subtitle}>{PROFILE_DATA.role}</Text>
-      <Text style={styles.description}>{PROFILE_DATA.bio}</Text>
-
-      <TouchableOpacity
-        style={styles.primaryButton}
-        onPress={() => navigate("projects")}
+      <View
+        style={[styles.homeContent, isWideLayout && styles.homeContentWide]}
       >
-        <Text style={styles.primaryButtonText}>Ver Proyectos</Text>
-      </TouchableOpacity>
+        <Image
+          source={require("./assets/yoxd.jpg")}
+          style={[styles.profileImage, isWideLayout && styles.profileImageWide]}
+        />
+        <View
+          style={[
+            styles.homeText,
+            isWideLayout ? styles.homeTextWide : styles.homeTextNarrow,
+          ]}
+        >
+          <Text style={styles.title}>{PROFILE_DATA.name}</Text>
+          <Text style={styles.subtitle}>{PROFILE_DATA.role}</Text>
+          <Text style={styles.description}>{PROFILE_DATA.bio}</Text>
+
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={() => navigate("projects")}
+          >
+            <Text style={styles.primaryButtonText}>Ver Proyectos</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
     </View>
   );
 
   const renderAbout = () => (
     <View style={styles.sectionContainer}>
-      <Text style={styles.headerTitle}>Información Personal</Text>
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Perfil Profesional</Text>
-        <Text style={styles.cardText}>{PROFILE_DATA.bio}</Text>
-        <Text style={styles.cardTitle}>Ubicación</Text>
-        <Text style={styles.cardText}>{PROFILE_DATA.location}</Text>
-      </View>
+      <View
+        style={[styles.aboutContent, isWideLayout && styles.aboutContentWide]}
+      >
+        <View style={[styles.card, isWideLayout && styles.aboutColumn]}>
+          <Text style={styles.cardTitle}>Perfil Profesional</Text>
+          <Text style={styles.cardText}>{PROFILE_DATA.bio}</Text>
+          <Text style={styles.cardTitle}>Ubicación</Text>
+          <Text style={styles.cardText}>{PROFILE_DATA.location}</Text>
+        </View>
 
-      <Text style={styles.headerTitle}>Habilidades y Tecnologías</Text>
-      <View style={styles.skillsContainer}>
-        {PROFILE_DATA.skills.map((skill, index) => (
-          <View key={index} style={styles.skillBadge}>
-            <Text style={styles.skillText}>{skill}</Text>
+        <View style={[styles.skillsCard, isWideLayout && styles.aboutColumn]}>
+          <Text style={styles.headerTitle}>Habilidades y Tecnologías</Text>
+          <View style={styles.skillsContainer}>
+            {PROFILE_DATA.skills.map((skill, index) => (
+              <View key={index} style={styles.skillBadge}>
+                <Text style={styles.skillText}>{skill}</Text>
+              </View>
+            ))}
           </View>
-        ))}
+        </View>
       </View>
     </View>
   );
 
-  const renderProjects = () => (
-    <View style={styles.sectionContainer}>
-      <Text style={styles.headerTitle}>Catálogo de Proyectos</Text>
-      {PROFILE_DATA.projects.map((project) => (
-        <TouchableOpacity
-          key={project.id}
-          style={styles.projectCard}
-          onPress={() => setSelectedProject(project)}
-        >
-          <Image
-            source={{ uri: project.image }}
-            style={styles.projectImageThumb}
+  const renderProjects = () => {
+    const searchTerm = projectSearch.trim().toLocaleLowerCase();
+    const filteredProjects = PROFILE_DATA.projects.filter((project) =>
+      project.name.toLocaleLowerCase().includes(searchTerm),
+    );
+
+    return (
+      <View style={styles.sectionContainer}>
+        <Text style={styles.headerTitle}>Catálogo de Proyectos</Text>
+        <View style={styles.projectSearchContainer}>
+          <TextInput
+            style={styles.projectSearchInput}
+            value={projectSearch}
+            onChangeText={setProjectSearch}
+            placeholder="Buscar proyecto por nombre"
+            placeholderTextColor="#A6ADC8"
+            accessibilityLabel="Buscar proyectos por nombre"
+            returnKeyType="search"
           />
-          <View style={styles.projectInfo}>
-            <Text style={styles.projectCardTitle}>{project.name}</Text>
-            <Text numberOfLines={2} style={styles.projectCardDesc}>
-              {project.description}
-            </Text>
+          <TouchableOpacity
+            style={styles.clearSearchButton}
+            onPress={() => setProjectSearch("")}
+            accessibilityRole="button"
+            accessibilityLabel="Limpiar búsqueda"
+          >
+            <Text style={styles.clearSearchButtonText}>Limpiar</Text>
+          </TouchableOpacity>
+        </View>
+        {filteredProjects.length === 0 ? (
+          <Text style={styles.noProjectsText}>
+            No se encontraron proyectos con ese nombre.
+          </Text>
+        ) : (
+          <View
+            style={[
+              styles.projectList,
+              isWideLayout && styles.projectListWide,
+            ]}
+          >
+            {filteredProjects.map((project) => (
+              <TouchableOpacity
+                key={project.id}
+                style={[
+                  styles.projectCard,
+                  isWideLayout && styles.projectCardWide,
+                ]}
+                onPress={() => setSelectedProject(project)}
+              >
+                <Image
+                  source={{ uri: project.image }}
+                  style={styles.projectImageThumb}
+                />
+                <View style={styles.projectInfo}>
+                  <Text style={styles.projectCardTitle}>{project.name}</Text>
+                  <Text numberOfLines={2} style={styles.projectCardDesc}>
+                    {project.description}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
           </View>
-        </TouchableOpacity>
-      ))}
-    </View>
-  );
+        )}
+      </View>
+    );
+  };
 
   const renderProjectDetail = () => {
     if (!selectedProject) return null;
@@ -121,7 +184,10 @@ export default function App() {
 
         <Image
           source={{ uri: selectedProject.image }}
-          style={styles.detailImage}
+          style={[
+            styles.detailImage,
+            isWideLayout && styles.detailImageWide,
+          ]}
         />
         <Text style={styles.title}>{selectedProject.name}</Text>
         <Text style={styles.description}>{selectedProject.description}</Text>
@@ -174,6 +240,14 @@ export default function App() {
         <Text style={styles.contactLabel}>LinkedIn:</Text>
         <Text style={styles.contactValue}>Ver perfil profesional</Text>
       </TouchableOpacity>
+
+      {/* Nuevo botón para descargar/visualizar CV en PDF */}
+      <TouchableOpacity
+        style={styles.cvButton}
+        onPress={() => openLink(PROFILE_DATA.contact.cv)}
+      >
+        <Text style={styles.cvButtonText}>📄 Ver / Descargar CV (PDF)</Text>
+      </TouchableOpacity>
     </View>
   );
 
@@ -211,13 +285,27 @@ export default function App() {
       </View>
 
       {/* Contenido Principal con Scroll */}
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingHorizontal: width < 360 ? 12 : isWideLayout ? 32 : 20,
+          },
+        ]}
+      >
         {renderSection()}
       </ScrollView>
 
       {/* Menú Lateral (Drawer) Animado */}
       <Animated.View
-        style={[styles.drawer, { transform: [{ translateX: menuAnimation }] }]}
+        style={[
+          styles.drawer,
+          {
+            width: Math.min(280, width * 0.85),
+            paddingTop: isLandscape ? 20 : 50,
+            transform: [{ translateX: menuAnimation }],
+          },
+        ]}
       >
         <View style={styles.drawerHeader}>
           <Text style={styles.drawerHeaderText}>Menú de Navegación</Text>
@@ -329,6 +417,19 @@ const styles = StyleSheet.create({
   menuIconContainer: {
     padding: 8,
   },
+  cvButton: {
+    backgroundColor: "#A6E3A1",
+    width: "100%",
+    padding: 16,
+    borderRadius: 12,
+    alignItems: "center",
+    marginTop: 6,
+  },
+  cvButtonText: {
+    color: "#11111B",
+    fontSize: 15,
+    fontWeight: "bold",
+  },
   menuIconText: {
     fontSize: 24,
     color: "#CBA6F7",
@@ -341,11 +442,33 @@ const styles = StyleSheet.create({
     marginLeft: 16,
   },
   scrollContent: {
+    flexGrow: 1,
     padding: 20,
     paddingBottom: 100,
   },
   sectionContainer: {
+    width: "100%",
+    maxWidth: 1000,
+    alignSelf: "center",
     alignItems: "center",
+  },
+  homeContent: {
+    width: "100%",
+    alignItems: "center",
+  },
+  homeContentWide: {
+    flexDirection: "row",
+    justifyContent: "center",
+    paddingVertical: 24,
+  },
+  homeText: {
+    alignItems: "center",
+  },
+  homeTextWide: {
+    flex: 1,
+  },
+  homeTextNarrow: {
+    width: "100%",
   },
   profileImage: {
     width: 120,
@@ -354,6 +477,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     borderWidth: 2,
     borderColor: "#CBA6F7",
+  },
+  profileImageWide: {
+    width: 160,
+    height: 160,
+    marginRight: 24,
+    marginBottom: 0,
   },
   title: {
     fontSize: 22,
@@ -383,6 +512,26 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   card: {
+    backgroundColor: "#1E1E2E",
+    width: "100%",
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "#313244",
+  },
+  aboutContent: {
+    width: "100%",
+  },
+  aboutContentWide: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "stretch",
+  },
+  aboutColumn: {
+    width: "48%",
+  },
+  skillsCard: {
     backgroundColor: "#1E1E2E",
     width: "100%",
     padding: 16,
@@ -432,9 +581,57 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#313244",
   },
+  projectCardWide: {
+    width: "48%",
+  },
+  projectList: {
+    width: "100%",
+  },
+  projectListWide: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+  },
+  projectSearchContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    width: "100%",
+    marginBottom: 16,
+  },
+  projectSearchInput: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: "#1E1E2E",
+    color: "#CDD6F4",
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#313244",
+    fontSize: 14,
+  },
+  clearSearchButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    marginLeft: 8,
+    borderRadius: 10,
+    backgroundColor: "#313244",
+  },
+  clearSearchButtonText: {
+    color: "#89DCEB",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  noProjectsText: {
+    width: "100%",
+    color: "#A6ADC8",
+    fontSize: 14,
+    textAlign: "center",
+    paddingVertical: 20,
+  },
   projectImageThumb: {
     width: 90,
-    height: "100%",
+    height: 120,
   },
   projectInfo: {
     flex: 1,
@@ -456,6 +653,9 @@ const styles = StyleSheet.create({
     height: 180,
     borderRadius: 12,
     marginBottom: 16,
+  },
+  detailImageWide: {
+    height: 280,
   },
   backButton: {
     alignSelf: "flex-start",

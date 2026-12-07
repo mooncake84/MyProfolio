@@ -13,127 +13,13 @@ import {
   TextInput,
   Alert,
   Platform,
-  Modal,
 } from "react-native";
 import { PROFILE_DATA, Project } from "./src/data/portfolioData";
 import ProjectCard from "./src/components/ProjectCard";
+import ProjectFormModal, {
+  ProjectFormData,
+} from "./src/components/ProjectFormModal";
 import StatCard from "./src/components/StatCard";
-
-type ProjectFormData = Pick<Project, "name" | "description" | "technologies">;
-
-function EditProjectModal({
-  visible,
-  project,
-  onCancel,
-  onSave,
-}: {
-  visible: boolean;
-  project: Project | null;
-  onCancel: () => void;
-  onSave: (data: ProjectFormData) => void;
-}) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [technologies, setTechnologies] = useState("");
-
-  useEffect(() => {
-    setName(project?.name ?? "");
-    setDescription(project?.description ?? "");
-    setTechnologies(project?.technologies.join(", ") ?? "");
-  }, [project, visible]);
-
-  const save = () => {
-    const trimmedName = name.trim();
-    if (!trimmedName) return;
-    onSave({
-      name: trimmedName,
-      description: description.trim(),
-      technologies: technologies
-        .split(",")
-        .map((technology) => technology.trim())
-        .filter(Boolean),
-    });
-  };
-
-  const inputStyle = {
-    backgroundColor: "#313244",
-    color: "#CDD6F4",
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 12,
-  } as const;
-
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onCancel}
-    >
-      <View
-        style={{
-          flex: 1,
-          justifyContent: "center",
-          padding: 24,
-          backgroundColor: "rgba(0,0,0,0.7)",
-        }}
-      >
-        <View
-          style={{ backgroundColor: "#181825", padding: 20, borderRadius: 12 }}
-        >
-          <Text
-            style={{
-              color: "#CDD6F4",
-              fontSize: 18,
-              fontWeight: "bold",
-              marginBottom: 16,
-            }}
-          >
-            {project ? "Editar proyecto" : "Agregar proyecto"}
-          </Text>
-          <TextInput
-            style={inputStyle}
-            value={name}
-            onChangeText={setName}
-            placeholder="Nombre"
-            placeholderTextColor="#A6ADC8"
-          />
-          <TextInput
-            style={[inputStyle, { minHeight: 80, textAlignVertical: "top" }]}
-            value={description}
-            onChangeText={setDescription}
-            placeholder="Descripción"
-            placeholderTextColor="#A6ADC8"
-            multiline
-          />
-          <TextInput
-            style={inputStyle}
-            value={technologies}
-            onChangeText={setTechnologies}
-            placeholder="Tecnologías (separadas por comas)"
-            placeholderTextColor="#A6ADC8"
-          />
-          <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
-            <TouchableOpacity
-              onPress={onCancel}
-              style={{ padding: 10, marginRight: 8 }}
-            >
-              <Text style={{ color: "#A6ADC8" }}>Cancelar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={save} style={{ padding: 10 }}>
-              <Text style={{ color: "#CBA6F7", fontWeight: "bold" }}>
-                Guardar
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
-const DEFAULT_IMAGE =
-  "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=500&auto=format&fit=crop&q=60";
 
 export default function App() {
   const { width, height } = useWindowDimensions();
@@ -141,21 +27,17 @@ export default function App() {
   const isWideLayout = width >= 768 || (isLandscape && width >= 600);
   const [menuVisible, setMenuVisible] = useState<boolean>(false);
   const [selectedSection, setSelectedSection] = useState<string>("home");
-  const [projectSearch, setProjectSearch] = useState<string>("");
-
-  // --- Ejercicio 1: proyectos administrados con useState ---
   const [projects, setProjects] = useState<Project[]>(PROFILE_DATA.projects);
-  // Se guarda solo el id; el proyecto se obtiene del arreglo actualizado,
-  // así el detalle siempre muestra los cambios al instante.
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
     null,
   );
+  const [projectSearch, setProjectSearch] = useState<string>("");
+  const [formVisible, setFormVisible] = useState<boolean>(false);
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
+
+  // El proyecto del detalle se obtiene siempre del arreglo actualizado
   const selectedProject =
     projects.find((p) => p.id === selectedProjectId) ?? null;
-
-  // Modal de agregar / editar
-  const [editorVisible, setEditorVisible] = useState<boolean>(false);
-  const [editingProject, setEditingProject] = useState<Project | null>(null);
 
   // Animación del menú lateral (Drawer)
   const menuAnimation = useRef(new Animated.Value(-280)).current;
@@ -183,19 +65,24 @@ export default function App() {
   };
 
   // --- ADMINISTRACIÓN DE PROYECTOS ---
-  const openEditor = (project: Project | null) => {
-    setEditingProject(project);
-    setEditorVisible(true);
+  const openAddForm = () => {
+    setEditingProject(null);
+    setFormVisible(true);
   };
 
-  const closeEditor = () => {
-    setEditorVisible(false);
+  const openEditForm = (project: Project) => {
+    setEditingProject(project);
+    setFormVisible(true);
+  };
+
+  const closeForm = () => {
+    setFormVisible(false);
     setEditingProject(null);
   };
 
-  const handleSaveProject = (data: ProjectFormData) => {
+  const handleSaveForm = (data: ProjectFormData) => {
     if (editingProject) {
-      // Editar: map() crea un arreglo nuevo, no modifica el original
+      // Editar: map() crea un arreglo nuevo con el proyecto actualizado
       setProjects((prev) =>
         prev.map((p) =>
           p.id === editingProject.id
@@ -211,42 +98,47 @@ export default function App() {
     } else {
       // Agregar: se crea un arreglo nuevo con el proyecto al final
       const newProject: Project = {
-        id: Date.now().toString(),
+        id: `project-${Date.now()}`,
         name: data.name,
         description: data.description,
         technologies: data.technologies,
-        image: DEFAULT_IMAGE,
+        image:
+          "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=500&auto=format&fit=crop&q=60",
         url: PROFILE_DATA.contact.github,
       };
       setProjects((prev) => [...prev, newProject]);
     }
-    closeEditor();
+    closeForm();
   };
 
   const deleteProject = (id: string) => {
-    // filter() devuelve un arreglo nuevo sin el proyecto eliminado
+    // filter() crea un arreglo nuevo sin el proyecto eliminado
     setProjects((prev) => prev.filter((p) => p.id !== id));
-    // Si se estaba viendo ese proyecto en detalle, regresa al catálogo
+    // Si se elimina el proyecto que se está viendo, se regresa al catálogo
     if (selectedProjectId === id) {
       setSelectedProjectId(null);
     }
   };
 
   const confirmDelete = (project: Project) => {
-    const message = `¿Seguro que deseas eliminar "${project.name}"?`;
     if (Platform.OS === "web") {
-      // Alert.alert con botones no funciona en navegador
-      if (window.confirm(message)) deleteProject(project.id);
+      if (window.confirm(`¿Eliminar "${project.name}"?`)) {
+        deleteProject(project.id);
+      }
       return;
     }
-    Alert.alert("Eliminar proyecto", message, [
-      { text: "Cancelar", style: "cancel" },
-      {
-        text: "Eliminar",
-        style: "destructive",
-        onPress: () => deleteProject(project.id),
-      },
-    ]);
+    Alert.alert(
+      "Eliminar proyecto",
+      `¿Seguro que deseas eliminar "${project.name}"?`,
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Eliminar",
+          style: "destructive",
+          onPress: () => deleteProject(project.id),
+        },
+      ],
+    );
   };
 
   // --- RENDERIZADO DE SECCIONES ---
@@ -315,14 +207,9 @@ export default function App() {
     return (
       <View style={styles.sectionContainer}>
         <Text style={styles.headerTitle}>Catálogo de Proyectos</Text>
-
-        <TouchableOpacity
-          style={styles.addButton}
-          onPress={() => openEditor(null)}
-        >
+        <TouchableOpacity style={styles.addButton} onPress={openAddForm}>
           <Text style={styles.addButtonText}>+ Agregar proyecto</Text>
         </TouchableOpacity>
-
         <View style={styles.projectSearchContainer}>
           <TextInput
             style={styles.projectSearchInput}
@@ -342,7 +229,6 @@ export default function App() {
             <Text style={styles.clearSearchButtonText}>Limpiar</Text>
           </TouchableOpacity>
         </View>
-
         {projects.length === 0 ? (
           <Text style={styles.noProjectsText}>
             El catálogo está vacío. No hay proyectos registrados.
@@ -359,9 +245,9 @@ export default function App() {
               <ProjectCard
                 key={project.id}
                 project={project}
-                isWide={isWideLayout}
+                wide={isWideLayout}
                 onPress={() => setSelectedProjectId(project.id)}
-                onEdit={() => openEditor(project)}
+                onEdit={() => openEditForm(project)}
                 onDelete={() => confirmDelete(project)}
               />
             ))}
@@ -409,102 +295,78 @@ export default function App() {
 
         <View style={styles.detailActions}>
           <TouchableOpacity
-            style={styles.editDetailButton}
-            onPress={() => openEditor(selectedProject)}
+            style={styles.detailEditButton}
+            onPress={() => openEditForm(selectedProject)}
           >
-            <Text style={styles.editDetailText}>Editar</Text>
+            <Text style={styles.detailEditText}>Editar</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={styles.deleteDetailButton}
+            style={styles.detailDeleteButton}
             onPress={() => confirmDelete(selectedProject)}
           >
-            <Text style={styles.deleteDetailText}>Eliminar</Text>
+            <Text style={styles.detailDeleteText}>Eliminar</Text>
           </TouchableOpacity>
         </View>
       </View>
     );
   };
 
-  // --- Ejercicio 2: estadísticas calculadas desde el arreglo projects ---
   const renderStats = () => {
     const total = projects.length;
-
-    const hasTech = (project: Project, tech: string) =>
-      project.technologies.some(
-        (t) => t.trim().toLowerCase() === tech.toLowerCase(),
-      );
-
-    // Todas las tecnologías de todos los proyectos en un solo arreglo
-    const allTechs = projects.flatMap((p) =>
-      p.technologies.map((t) => t.trim()).filter((t) => t.length > 0),
-    );
-
-    // Tecnologías diferentes (Set elimina repetidos)
+    const allTechs = projects.flatMap((p) => p.technologies);
     const uniqueTechs = new Set(allTechs).size;
 
-    // Frecuencia de cada tecnología con reduce()
     const counts = allTechs.reduce<Record<string, number>>((acc, tech) => {
       acc[tech] = (acc[tech] ?? 0) + 1;
       return acc;
     }, {});
-    const topTech = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    const topEntry = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    const topTech = topEntry ? `${topEntry[0]} (${topEntry[1]})` : "-";
 
-    // Proyectos con React Native
+    const usesTech = (p: Project, tech: string) =>
+      p.technologies.some((t) => t.toLowerCase() === tech.toLowerCase());
     const reactNativeCount = projects.filter((p) =>
-      hasTech(p, "React Native"),
+      usesTech(p, "React Native"),
     ).length;
-
-    // Porcentaje con TypeScript
-    const typeScriptCount = projects.filter((p) =>
-      hasTech(p, "TypeScript"),
+    const typescriptCount = projects.filter((p) =>
+      usesTech(p, "TypeScript"),
     ).length;
-    const typeScriptPercent =
-      total > 0 ? Math.round((typeScriptCount / total) * 100) : 0;
+    const typescriptPercent =
+      total > 0 ? Math.round((typescriptCount / total) * 100) : 0;
 
     return (
       <View style={styles.sectionContainer}>
-        <Text style={styles.headerTitle}>Estadísticas de ProFolio</Text>
-
+        <Text style={styles.headerTitle}>Estadísticas</Text>
         {total === 0 ? (
           <Text style={styles.noProjectsText}>
             No hay proyectos registrados para calcular estadísticas.
           </Text>
         ) : (
-          <View
-            style={[styles.statsGrid, isWideLayout && styles.statsGridWide]}
-          >
+          <View style={styles.statsGrid}>
             <StatCard
-              title="Total de proyectos"
+              title="Proyectos registrados"
               value={total}
-              isWide={isWideLayout}
+              wide={isWideLayout}
             />
             <StatCard
               title="Tecnologías diferentes"
               value={uniqueTechs}
-              isWide={isWideLayout}
+              wide={isWideLayout}
             />
             <StatCard
-              title="Tecnología más usada"
-              value={topTech ? topTech[0] : "—"}
-              subtitle={
-                topTech
-                  ? `Aparece en ${topTech[1]} ${
-                      topTech[1] === 1 ? "proyecto" : "proyectos"
-                    }`
-                  : undefined
-              }
-              isWide={isWideLayout}
+              title="Tecnología más frecuente"
+              value={topTech}
+              wide={isWideLayout}
             />
             <StatCard
               title="Proyectos con React Native"
               value={reactNativeCount}
-              isWide={isWideLayout}
+              wide={isWideLayout}
             />
             <StatCard
               title="Proyectos con TypeScript"
-              value={`${typeScriptPercent}%`}
-              subtitle={`${typeScriptCount} de ${total}`}
-              isWide={isWideLayout}
+              value={`${typescriptPercent}%`}
+              wide={isWideLayout}
             />
           </View>
         )}
@@ -597,6 +459,14 @@ export default function App() {
         {renderSection()}
       </ScrollView>
 
+      {/* Formulario para agregar / editar proyectos */}
+      <ProjectFormModal
+        visible={formVisible}
+        project={editingProject}
+        onCancel={closeForm}
+        onSave={handleSaveForm}
+      />
+
       {/* Menú Lateral (Drawer) Animado */}
       <Animated.View
         style={[
@@ -646,14 +516,6 @@ export default function App() {
           <Text style={styles.drawerItemText}>📞 Contacto</Text>
         </TouchableOpacity>
       </Animated.View>
-
-      {/* Modal para agregar / editar proyectos */}
-      <EditProjectModal
-        visible={editorVisible}
-        project={editingProject}
-        onCancel={closeEditor}
-        onSave={handleSaveProject}
-      />
 
       {/* Barra de Navegación Inferior (Bottom Navigation) */}
       <View style={styles.bottomNav}>
@@ -944,6 +806,52 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingVertical: 20,
   },
+  addButton: {
+    alignSelf: "flex-start",
+    backgroundColor: "#CBA6F7",
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 18,
+    marginBottom: 14,
+  },
+  addButtonText: {
+    color: "#11111B",
+    fontWeight: "bold",
+    fontSize: 14,
+  },
+  statsGrid: {
+    width: "100%",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+  },
+  detailActions: {
+    flexDirection: "row",
+    marginTop: 14,
+  },
+  detailEditButton: {
+    backgroundColor: "#313244",
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 18,
+    marginRight: 10,
+  },
+  detailEditText: {
+    color: "#89DCEB",
+    fontWeight: "bold",
+    fontSize: 14,
+  },
+  detailDeleteButton: {
+    backgroundColor: "#313244",
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 18,
+  },
+  detailDeleteText: {
+    color: "#F38BA8",
+    fontWeight: "bold",
+    fontSize: 14,
+  },
   detailImage: {
     width: "100%",
     height: 180,
@@ -1058,51 +966,5 @@ const styles = StyleSheet.create({
   navTextActive: {
     color: "#CBA6F7",
     fontWeight: "bold",
-  },
-  addButton: {
-    alignSelf: "flex-start",
-    backgroundColor: "#CBA6F7",
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    borderRadius: 20,
-    marginBottom: 14,
-  },
-  addButtonText: {
-    color: "#11111B",
-    fontWeight: "bold",
-    fontSize: 14,
-  },
-  detailActions: {
-    flexDirection: "row",
-    marginTop: 14,
-  },
-  editDetailButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 20,
-    backgroundColor: "#313244",
-    marginRight: 10,
-  },
-  editDetailText: {
-    color: "#89DCEB",
-    fontWeight: "bold",
-  },
-  deleteDetailButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 20,
-    backgroundColor: "#313244",
-  },
-  deleteDetailText: {
-    color: "#F38BA8",
-    fontWeight: "bold",
-  },
-  statsGrid: {
-    width: "100%",
-  },
-  statsGridWide: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
   },
 });

@@ -1,24 +1,17 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-interface StatCardProps {
+type Props = {
   title: string;
   value: string | number;
-  subtitle?: string;
-  isWide?: boolean;
-}
+  wide?: boolean;
+};
 
-export default function StatCard({
-  title,
-  value,
-  subtitle,
-  isWide = false,
-}: StatCardProps) {
+export default function StatCard({ title, value, wide }: Props) {
   return (
-    <View style={[styles.card, isWide && styles.cardWide]}>
-      <Text style={styles.title}>{title}</Text>
+    <View style={[styles.card, wide && styles.cardWide]}>
       <Text style={styles.value}>{value}</Text>
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      <Text style={styles.title}>{title}</Text>
     </View>
   );
 }
@@ -26,7 +19,7 @@ export default function StatCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: "#1E1E2E",
-    width: "100%",
+    width: "48%",
     padding: 16,
     borderRadius: 12,
     marginBottom: 12,
@@ -35,25 +28,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   cardWide: {
-    width: "48%",
-  },
-  title: {
-    color: "#F5C2E7",
-    fontSize: 13,
-    fontWeight: "600",
-    marginBottom: 6,
-    textAlign: "center",
+    width: "31%",
   },
   value: {
-    color: "#89DCEB",
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: "bold",
+    color: "#CBA6F7",
     textAlign: "center",
+    marginBottom: 6,
   },
-  subtitle: {
-    color: "#A6ADC8",
-    fontSize: 12,
-    marginTop: 4,
+  title: {
+    fontSize: 13,
+    color: "#BAC2DE",
     textAlign: "center",
   },
 });

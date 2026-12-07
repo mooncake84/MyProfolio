@@ -1,109 +1,105 @@
 import React from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View, Image, TouchableOpacity } from "react-native";
 import { Project } from "../data/portfolioData";
 
-interface ProjectCardProps {
+type Props = {
   project: Project;
-  isWide?: boolean;
+  wide?: boolean;
   onPress: () => void;
   onEdit: () => void;
   onDelete: () => void;
-}
+};
 
 export default function ProjectCard({
   project,
-  isWide = false,
+  wide,
   onPress,
   onEdit,
   onDelete,
-}: ProjectCardProps) {
+}: Props) {
   return (
-    <View style={[styles.card, isWide && styles.cardWide]}>
-      <TouchableOpacity style={styles.mainRow} onPress={onPress}>
-        <Image source={{ uri: project.image }} style={styles.thumb} />
-        <View style={styles.info}>
-          <Text style={styles.title}>{project.name}</Text>
-          <Text numberOfLines={2} style={styles.desc}>
-            {project.description}
-          </Text>
-        </View>
-      </TouchableOpacity>
+    <TouchableOpacity
+      style={[styles.projectCard, wide && styles.projectCardWide]}
+      onPress={onPress}
+    >
+      <Image source={{ uri: project.image }} style={styles.projectImageThumb} />
+      <View style={styles.projectInfo}>
+        <Text style={styles.projectCardTitle}>{project.name}</Text>
+        <Text numberOfLines={2} style={styles.projectCardDesc}>
+          {project.description}
+        </Text>
 
-      <View style={styles.actions}>
-        <TouchableOpacity style={styles.editButton} onPress={onEdit}>
-          <Text style={styles.editText}>Editar</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.deleteButton} onPress={onDelete}>
-          <Text style={styles.deleteText}>Eliminar</Text>
-        </TouchableOpacity>
+        <View style={styles.actionsRow}>
+          <TouchableOpacity style={styles.editButton} onPress={onEdit}>
+            <Text style={styles.editButtonText}>Editar</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.deleteButton} onPress={onDelete}>
+            <Text style={styles.deleteButtonText}>Eliminar</Text>
+          </TouchableOpacity>
+        </View>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  projectCard: {
     backgroundColor: "#1E1E2E",
     width: "100%",
     borderRadius: 12,
+    flexDirection: "row",
     marginBottom: 12,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "#313244",
   },
-  cardWide: {
+  projectCardWide: {
     width: "48%",
   },
-  mainRow: {
-    flexDirection: "row",
-  },
-  thumb: {
+  projectImageThumb: {
     width: 90,
-    height: 120,
+    minHeight: 130,
   },
-  info: {
+  projectInfo: {
     flex: 1,
     padding: 12,
     justifyContent: "center",
   },
-  title: {
+  projectCardTitle: {
     fontSize: 16,
     fontWeight: "bold",
     color: "#CDD6F4",
     marginBottom: 4,
   },
-  desc: {
+  projectCardDesc: {
     fontSize: 13,
     color: "#A6ADC8",
   },
-  actions: {
+  actionsRow: {
     flexDirection: "row",
-    justifyContent: "flex-end",
-    padding: 8,
-    borderTopWidth: 1,
-    borderTopColor: "#313244",
+    marginTop: 10,
   },
   editButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderRadius: 8,
     backgroundColor: "#313244",
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 8,
     marginRight: 8,
   },
-  editText: {
+  editButtonText: {
     color: "#89DCEB",
-    fontWeight: "600",
     fontSize: 13,
+    fontWeight: "600",
   },
   deleteButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderRadius: 8,
     backgroundColor: "#313244",
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 8,
   },
-  deleteText: {
+  deleteButtonText: {
     color: "#F38BA8",
-    fontWeight: "600",
     fontSize: 13,
+    fontWeight: "600",
   },
 });

@@ -49,8 +49,18 @@ export const PROFILE_DATA = {
         "Mi primer proyecto desarrollado hace dos años, un simple sitio web informativo.",
       technologies: ["FULL Html"],
       image:
-        "https://images.unsplash.com/photo-1540350394557-8d14678e7f91?w=500&auto=format&fit=crop&q=60",
+        "https://images.unsplash.com/photo-1781237122425-7c4299e19c6c?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
       url: "https://github.com/mooncake84/myfirstpage_app",
+    },
+    {
+      id: "Saeyoung Choi Ig",
+      name: "Saeyoung Choi (Fan Page)",
+      description:
+        "Fan page de Saeyoung Choi, un personaje del juego Mystic Messenger. Este proyecto fue desarrollado como un ejercicio de práctica para mejorar mis habilidades en desarrollo web.",
+      technologies: ["Html, JavaScript, CSS, Node.js"],
+      image:
+        "https://images.unsplash.com/photo-1781237122425-7c4299e19c6c?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+      url: "https://mooncake84.github.io/Vic-Class23062026/",
     },
   ] as Project[],
   contact: {
